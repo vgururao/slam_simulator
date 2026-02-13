@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EKF SLAM Simulator</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>EKF SLAM Simulator</h1>
+            <div class="status">
+                <span id="connection-status" class="disconnected">Disconnected</span>
+                <span id="sim-time">Time: 0.00s</span>
+                <span id="landmark-count">Landmarks: 0/0</span>
+            </div>
+        </header>
+
+        <main>
+            <div class="canvas-container">
+                <canvas id="slam-canvas"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #2196F3;"></span>
+                        <span>True Robot</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #4CAF50;"></span>
+                        <span>Estimated Robot</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #FF5722;"></span>
+                        <span>True Landmarks</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #9C27B0;"></span>
+                        <span>Estimated Landmarks</span>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="control-panel">
+                <section class="controls-section">
+                    <h3>Simulation Controls</h3>
+                    <div class="button-group">
+                        <button id="btn-play" class="btn btn-primary">Play</button>
+                        <button id="btn-pause" class="btn">Pause</button>
+                        <button id="btn-step" class="btn">Step</button>
+                        <button id="btn-reset" class="btn btn-danger">Reset</button>
+                    </div>
+                    <div class="param-row">
+                        <label for="speed">Speed:</label>
+                        <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1">
+                        <span id="speed-value">1.0x</span>
+                    </div>
+                </section>
+
+                <section class="controls-section">
+                    <h3>Sensor Parameters</h3>
+                    <div class="param-row">
+                        <label for="sensor_range">Range:</label>
+                        <input type="range" id="sensor_range" min="1" max="10" step="0.5" value="5">
+                        <span id="sensor_range-value">5.0</span>
+                    </div>
+                    <div class="param-row">
+                        <label for="sensor_fov">FOV (deg):</label>
+                        <input type="range" id="sensor_fov" min="30" max="180" step="10" value="90">
+                        <span id="sensor_fov-value">90</span>
+                    </div>
+                    <div class="param-row">
+                        <label for="sensor_noise_range">Range Noise:</label>
+                        <input type="range" id="sensor_noise_range" min="0" max="0.5" step="0.01" value="0.1">
+                        <span id="sensor_noise_range-value">0.10</span>
+                    </div>
+                    <div class="param-row">
+                        <label for="sensor_noise_bearing">Bearing Noise:</label>
+                        <input type="range" id="sensor_noise_bearing" min="0" max="0.2" step="0.01" value="0.05">
+                        <span id="sensor_noise_bearing-value">0.05</span>
+                    </div>
+                </section>
+
+                <section class="controls-section">
+                    <h3>Motion Parameters</h3>
+                    <div class="param-row">
+                        <label for="base_velocity">Velocity:</label>
+                        <input type="range" id="base_velocity" min="0.5" max="2" step="0.1" value="1">
+                        <span id="base_velocity-value">1.0</span>
+                    </div>
+                    <div class="param-row">
+                        <label for="motion_noise_v">V Noise:</label>
+                        <input type="range" id="motion_noise_v" min="0" max="0.2" step="0.01" value="0.02">
+                        <span id="motion_noise_v-value">0.02</span>
+                    </div>
+                    <div class="param-row">
+                        <label for="motion_noise_omega">W Noise:</label>
+                        <input type="range" id="motion_noise_omega" min="0" max="0.1" step="0.005" value="0.01">
+                        <span id="motion_noise_omega-value">0.01</span>
+                    </div>
+                </section>
+
+                <section class="controls-section">
+                    <h3>Display Options</h3>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="show-true-pose" checked>
+                        <label for="show-true-pose">Show True Pose</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="show-estimated-pose" checked>
+                        <label for="show-estimated-pose">Show Estimated Pose</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="show-true-trajectory" checked>
+                        <label for="show-true-trajectory">Show True Trajectory</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="show-estimated-trajectory" checked>
+                        <label for="show-estimated-trajectory">Show Est. Trajectory</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="show-uncertainty" checked>
+                        <label for="show-uncertainty">Show Uncertainty Ellipses</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="show-sensor-fov" checked>
+                        <label for="show-sensor-fov">Show Sensor FOV</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="show-true-landmarks" checked>
+                        <label for="show-true-landmarks">Show True Landmarks</label>
+                    </div>
+                </section>
+
+                <section class="controls-section">
+                    <h3>Statistics</h3>
+                    <div class="stat-row">
+                        <span>Position Error:</span>
+                        <span id="position-error">0.000</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Heading Error:</span>
+                        <span id="heading-error">0.0°</span>
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script src="/static/canvas.js"></script>
+    <script src="/static/controls.js"></script>
+</body>
+</html>
